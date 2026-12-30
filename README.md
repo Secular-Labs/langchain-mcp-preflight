@@ -7,6 +7,8 @@ An agent trusts whatever tools you load into it. This small example checks a rem
 
 ## Run it
 
+You need Python 3.11 or newer.
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
