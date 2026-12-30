@@ -1,6 +1,6 @@
 # Check an MCP server before your LangChain agent uses it
 
-An agent trusts whatever tools you load into it. This small example checks a remote MCP server first, with [ConnectorCrew.com](https://connectorcrew.com)'s free public checks, and hands the tools to a [LangChain](https://docs.langchain.com) agent only if the server passes.
+An agent trusts whatever tools you load into it. This small example checks a remote MCP server first, with [ConnectorCrew.com](https://connectorcrew.com)'s free public checks, and hands the tools to a [LangChain](https://docs.langchain.com) agent only if the server passes. It uses LangChain's [`MCPAdapter`](https://docs.langchain.com/oss/python/langchain/mcp), which LangChain still marks as beta.
 
 1. **Protocol and security checks.** The server must not fail either one. If a check fails, cannot run, or gives an unclear result, no tools are loaded.
 2. **Read-only tools by default.** Only tools the server marks `readOnlyHint: true` are loaded, unless you ask for the rest.

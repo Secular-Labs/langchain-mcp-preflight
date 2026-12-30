@@ -5,7 +5,7 @@ import asyncio
 import re
 import sys
 
-from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain.mcp import MCPAdapter
 
 CHECKER = "https://connectorcrew.com/mcp"
 CHECKS = {  # ConnectorCrew tool -> heading of its verdict line
@@ -32,20 +32,21 @@ def is_accepted(verdicts: dict[str, str], strict: bool = False) -> bool:
 
 
 def is_read_only(tool) -> bool:
-    return (tool.metadata or {}).get("readOnlyHint") is True
+    labels = (tool.metadata or {}).get("mcp", {}).get("tool", {}).get("annotations", {})
+    return labels.get("read_only_hint") is True
 
 
 async def check_server(url: str) -> tuple[dict[str, str], str]:
     """Return ({check: verdict}, full report). A check that errors counts as no result."""
-    client = MultiServerMCPClient({"checker": {"transport": "streamable_http", "url": CHECKER}})
-    verdicts, reports = {}, []
-    async with client.session("checker") as session:
-        results = await asyncio.gather(*(session.call_tool(name, {"url": url}) for name in CHECKS))
-    for (name, heading), result in zip(CHECKS.items(), results):
-        text = "\n".join(part.text for part in result.content if part.type == "text")
-        verdicts[name] = NO_RESULT if result.isError else read_verdict(text, heading)
-        reports.append(text)
-    return verdicts, "\n\n".join(reports)
+    async with MCPAdapter(CHECKER) as adapter:
+        checker = {tool.name: tool for tool in await adapter.list_tools()}
+        calls = [{"type": "tool_call", "id": name, "name": name, "args": {"url": url}} for name in CHECKS]
+        results = await asyncio.gather(*(checker[call["name"]].ainvoke(call) for call in calls))
+    verdicts = {
+        name: read_verdict(result.text, heading) if result.status == "success" else NO_RESULT
+        for (name, heading), result in zip(CHECKS.items(), results)
+    }
+    return verdicts, "\n\n".join(result.text for result in results)
 
 
 async def load_checked_tools(url: str, *, strict: bool = False, read_only: bool = True) -> list:
@@ -53,7 +54,8 @@ async def load_checked_tools(url: str, *, strict: bool = False, read_only: bool 
     verdicts, report = await check_server(url)
     if not is_accepted(verdicts, strict):
         raise ServerRefused(f"{url} was refused: {verdicts}\n\n{report}")
-    tools = await MultiServerMCPClient({"server": {"transport": "streamable_http", "url": url}}).get_tools()
+    async with MCPAdapter(url) as adapter:
+        tools = await adapter.list_tools()  # the tools keep working after this block closes
     return [t for t in tools if is_read_only(t)] if read_only else tools
 
 

@@ -19,9 +19,10 @@ assert is_accepted(both("Worth fixing")) and not is_accepted(both("Worth fixing"
 assert not any(is_accepted(both(v)) for v in ("Fail", "Not tested", NO_RESULT))
 assert not is_accepted({"check_protocol": "Pass"}), "a missing check must refuse"
 
-tool = lambda m: SimpleNamespace(metadata=m)
-assert is_read_only(tool({"readOnlyHint": True}))
-assert not any(is_read_only(tool(m)) for m in (None, {}, {"readOnlyHint": None}, {"readOnlyHint": False}))
+tool = lambda labels: SimpleNamespace(metadata={"mcp": {"tool": {"annotations": labels}}})
+assert is_read_only(tool({"read_only_hint": True}))
+assert not any(is_read_only(tool(labels)) for labels in ({}, {"read_only_hint": None}, {"read_only_hint": False}))
+assert not any(is_read_only(SimpleNamespace(metadata=m)) for m in (None, {}, {"mcp": {"server": {}}}))
 print("offline tests passed")
 
 
