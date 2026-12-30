@@ -5,6 +5,8 @@ An agent trusts whatever tools you load into it. This small example checks a rem
 1. **Protocol and security checks.** The server must not fail either one. If a check fails, cannot run, or gives an unclear result, no tools are loaded.
 2. **Read-only tools by default.** Only tools the server marks `readOnlyHint: true` are loaded, unless you ask for the rest.
 
+The page [LangChain MCP tools example](https://connectorcrew.com/langchain-mcp) explains how to read each result.
+
 ## Run it
 
 You need Python 3.11 or newer.
